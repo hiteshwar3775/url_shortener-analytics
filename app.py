@@ -12,6 +12,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 from flask import Flask, render_template, request, redirect, g, abort, send_file
+from werkzeug.middleware.proxy_fix import ProxyFix
 import qrcode
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -37,6 +38,13 @@ URL_REGEX = re.compile(
 )
 
 app = Flask(__name__)
+
+# Render (and most hosting platforms) terminate HTTPS at a reverse proxy and
+# forward requests to this app over plain HTTP internally. Without this,
+# request.host_url would report "http://" even on a live https:// site,
+# producing incorrect short URLs and QR codes. x_proto=1 trusts one hop of
+# X-Forwarded-Proto; x_host=1 trusts one hop of X-Forwarded-Host.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 
 # ---------- Database helpers ----------
