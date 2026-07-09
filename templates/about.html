@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}About — Snap{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <span class="eyebrow">the project</span>
+    <h1>About Snap</h1>
+    <p class="subtitle">A small, focused tool: turn long links into short ones, and see what happens to them.</p>
+</div>
+
+<div class="prose-card">
+    <h2>What it does</h2>
+    <p>Snap takes any long URL and gives it back to you short — six random characters,
+    or a custom alias if you'd rather it say something specific. Every link also gets
+    a QR code automatically, and every click on it gets logged so you can see how it's
+    actually being used over time.</p>
+
+    <h2>Why it exists</h2>
+    <p>Most link shorteners either do too little (just the redirect, no data) or too much
+    (accounts, dashboards full of upsells). This one sticks to three things: shortening,
+    QR codes, and click analytics — done cleanly, with no login required.</p>
+
+    <h2>Built with</h2>
+    <p>Python and Flask on the backend, SQLite for storage, and server-rendered templates
+    on the frontend — no JavaScript framework, just what the pages actually need. QR codes
+    are generated on the fly with the <code>qrcode</code> library, and click charts are
+    drawn with Chart.js.</p>
+</div>
+{% endblock %}

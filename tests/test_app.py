@@ -238,3 +238,62 @@ class TestNotFound:
         # "static" and "qr" are reserved and should never resolve as a short code
         response = client.get("/static")
         assert response.status_code == 404
+
+
+# ---------- Standalone QR generator ----------
+
+class TestStandaloneQRTool:
+    def test_qr_tool_page_loads(self, client):
+        response = client.get("/qr-tool")
+        assert response.status_code == 200
+        assert b"Generate a QR code" in response.data
+
+    def test_qr_tool_generates_for_any_text(self, client):
+        response = client.post("/qr-tool", data={"data": "just some plain text, not a URL"})
+        assert response.status_code == 200
+        assert b"qr-result" in response.data
+
+    def test_qr_tool_rejects_empty_input(self, client):
+        response = client.post("/qr-tool", data={"data": ""})
+        assert b"Please enter" in response.data
+
+    def test_qr_tool_rejects_overly_long_input(self, client):
+        response = client.post("/qr-tool", data={"data": "x" * 2000})
+        assert b"too long" in response.data
+
+    def test_qr_tool_image_route_returns_png(self, client):
+        response = client.get("/qr-tool/image?data=https://example.com")
+        assert response.status_code == 200
+        assert response.content_type == "image/png"
+
+    def test_qr_tool_image_404s_without_data(self, client):
+        response = client.get("/qr-tool/image")
+        assert response.status_code == 404
+
+
+# ---------- About & Help pages ----------
+
+class TestStaticPages:
+    def test_about_page_loads(self, client):
+        response = client.get("/about")
+        assert response.status_code == 200
+        assert b"About Snap" in response.data
+
+    def test_help_page_loads(self, client):
+        response = client.get("/help")
+        assert response.status_code == 200
+        assert b"Help" in response.data
+
+
+# ---------- Homepage stats ----------
+
+class TestHomepageStats:
+    def test_stats_hidden_when_no_links_exist(self, client):
+        response = client.get("/")
+        assert b"stats-strip" not in response.data
+
+    def test_stats_shown_after_shortening_a_link(self, client):
+        client.post("/", data={"url": "https://stats-test.com"})
+        response = client.get("/")
+        assert b"stats-strip" in response.data
+        assert b"link" in response.data

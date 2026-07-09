@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Help — Snap{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <span class="eyebrow">questions, answered</span>
+    <h1>Help</h1>
+    <p class="subtitle">Everything you need to know to use Snap.</p>
+</div>
+
+<div class="faq-list">
+    <div class="faq-item">
+        <h3>How do I shorten a link?</h3>
+        <p>Go to the <a href="{{ url_for('index') }}">homepage</a>, paste your URL into the box,
+        and click Shorten. You'll get back a short link immediately, along with a QR code for it.</p>
+    </div>
+
+    <div class="faq-item">
+        <h3>Can I choose my own short link instead of a random one?</h3>
+        <p>Yes — type whatever you'd like into the "custom alias" field before shortening.
+        It needs to be 3-30 characters, using only letters, numbers, hyphens, or underscores,
+        and it has to not already be taken.</p>
+    </div>
+
+    <div class="faq-item">
+        <h3>Do I need to shorten a link to get a QR code?</h3>
+        <p>No. The <a href="{{ url_for('qr_tool') }}">QR Generator</a> page makes a QR code
+        for any link or text, no shortening involved. If you do shorten a link, it automatically
+        gets its own QR code too, viewable on its detail page.</p>
+    </div>
+
+    <div class="faq-item">
+        <h3>What does the dashboard show me?</h3>
+        <p>Every link you've created, how many times each one's been clicked, and when it was
+        made. Click into any link from the <a href="{{ url_for('dashboard') }}">dashboard</a>
+        to see a day-by-day breakdown of its clicks.</p>
+    </div>
+
+    <div class="faq-item">
+        <h3>Do I need an account?</h3>
+        <p>No login required — Snap works anonymously. Keep in mind that also means anyone
+        with access to this site can see the dashboard, so don't rely on it for anything
+        private.</p>
+    </div>
+
+    <div class="faq-item">
+        <h3>Why did my link not shorten?</h3>
+        <p>The URL needs to start with <code>http://</code> or <code>https://</code> and be a
+        properly formed web address. If you picked a custom alias, make sure it fits the rules
+        above and isn't already in use.</p>
+    </div>
+</div>
+{% endblock %}

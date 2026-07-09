@@ -9,9 +9,10 @@
 <body>
     <nav class="navbar">
         <div class="nav-container">
-            <a href="{{ url_for('index') }}" class="nav-brand"><span class="dot"></span>snap</a>
+            <a href="{{ url_for('index') }}" class="nav-brand"><span class="dot"></span><span>snap</span></a>
             <div class="nav-links">
                 <a href="{{ url_for('index') }}">Shorten</a>
+                <a href="{{ url_for('qr_tool') }}">QR Generator</a>
                 <a href="{{ url_for('dashboard') }}">Dashboard</a>
             </div>
         </div>
@@ -21,6 +22,18 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="footer">long → short, tracked</footer>
+    <footer class="footer">
+        <div class="footer-inner">
+            <span class="footer-brand"><span class="dot"></span>snap</span>
+            <div class="footer-links">
+                <a href="{{ url_for('index') }}">Shorten</a>
+                <a href="{{ url_for('qr_tool') }}">QR Generator</a>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('about') }}">About</a>
+                <a href="{{ url_for('help_page') }}">Help</a>
+            </div>
+            <span class="footer-tag">long → short, tracked</span>
+        </div>
+    </footer>
 </body>
 </html>

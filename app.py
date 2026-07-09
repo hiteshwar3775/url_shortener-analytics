@@ -25,7 +25,7 @@ SHORT_CODE_CHARS = string.ascii_letters + string.digits
 DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
 
 # Routes that a custom alias must never be allowed to shadow
-RESERVED_CODES = {"dashboard", "static", "favicon.ico", "qr", "api"}
+RESERVED_CODES = {"dashboard", "static", "favicon.ico", "qr", "api", "qr-tool", "about", "help"}
 
 ALIAS_REGEX = re.compile(r'^[A-Za-z0-9_-]{3,30}$')
 
@@ -146,12 +146,18 @@ def index():
                 original_url_display = original_url
                 submitted_alias = ""
 
+    db = get_db()
+    total_links = db.execute("SELECT COUNT(*) AS c FROM urls").fetchone()["c"]
+    total_clicks = db.execute("SELECT COALESCE(SUM(click_count), 0) AS c FROM urls").fetchone()["c"]
+
     return render_template(
         "index.html",
         error=error,
         short_url=short_url,
         original_url=original_url_display,
         submitted_alias=submitted_alias,
+        total_links=total_links,
+        total_clicks=total_clicks,
     )
 
 
@@ -252,6 +258,49 @@ def url_detail(short_code):
         recent_clicks=recent_clicks,
         has_clicks=len(clicks) > 0,
     )
+
+
+@app.route("/qr-tool", methods=["GET", "POST"])
+def qr_tool():
+    error = None
+    qr_data = None
+
+    if request.method == "POST":
+        qr_data = request.form.get("data", "").strip()
+        if not qr_data:
+            error = "Please enter a link or some text to encode."
+        elif len(qr_data) > 1500:
+            error = "That's too long for a QR code to encode reliably. Try something shorter."
+
+    return render_template("qr_tool.html", error=error, qr_data=(qr_data if not error else None))
+
+
+@app.route("/qr-tool/image")
+def qr_tool_image():
+    data = request.args.get("data", "").strip()
+    if not data or len(data) > 1500:
+        abort(404)
+
+    qr = qrcode.QRCode(box_size=8, border=2)
+    qr.add_data(data)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#12151c", back_color="#edebe3")
+
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    buffer.seek(0)
+
+    return send_file(buffer, mimetype="image/png")
+
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/help")
+def help_page():
+    return render_template("help.html")
 
 
 @app.errorhandler(404)

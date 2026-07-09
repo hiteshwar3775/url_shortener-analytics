@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}QR Code Generator — Snap{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <span class="eyebrow">works with any link or text</span>
+    <h1>Generate a QR code.</h1>
+    <p class="subtitle">No shortening needed — paste anything and get a scannable code.</p>
+</div>
+
+<div class="collapse-widget">
+    <form method="POST" action="{{ url_for('qr_tool') }}" class="qr-form">
+        <input
+            type="text"
+            name="data"
+            class="url-input"
+            placeholder="Paste a link, or type any text to encode"
+            value="{{ qr_data or '' }}"
+            autofocus
+            required
+        >
+        <button type="submit" class="qr-generate-btn">Generate QR Code</button>
+    </form>
+
+    {% if error %}
+    <div class="alert-error">{{ error }}</div>
+    {% endif %}
+
+    {% if qr_data %}
+    <div class="qr-result">
+        <img src="{{ url_for('qr_tool_image', data=qr_data) }}" alt="Generated QR code" class="qr-image-large">
+        <div class="qr-result-actions">
+            <span class="qr-encoded-text truncate mono" title="{{ qr_data }}">{{ qr_data }}</span>
+            <a href="{{ url_for('qr_tool_image', data=qr_data) }}" download="qr-code.png" class="btn-link small">Download PNG</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

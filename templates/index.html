@@ -20,12 +20,12 @@
             required
         >
         <div class="alias-row">
-            <span class="alias-prefix mono">{{ request.host }}/</span>
+            <span class="alias-prefix mono" title="{{ request.host }}">/</span>
             <input
                 type="text"
                 name="alias"
                 class="alias-input"
-                placeholder="custom-alias (optional)"
+                placeholder="custom alias (optional)"
                 value="{{ submitted_alias }}"
                 maxlength="30"
             >
@@ -53,6 +53,59 @@
     </div>
     {% endif %}
 </div>
+
+{% if total_links and total_links > 0 %}
+<div class="stats-strip">
+    <div class="stat">
+        <span class="stat-number">{{ total_links }}</span>
+        <span class="stat-label">link{{ 's' if total_links != 1 else '' }} shortened</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+        <span class="stat-number">{{ total_clicks }}</span>
+        <span class="stat-label">click{{ 's' if total_clicks != 1 else '' }} tracked</span>
+    </div>
+</div>
+{% endif %}
+
+<section class="how-it-works">
+    <h2>How it works</h2>
+    <div class="steps-grid">
+        <div class="step-card">
+            <span class="step-number mono">01</span>
+            <h3>Paste your link</h3>
+            <p>Drop in any long URL — an article, a product page, a video, whatever needs sharing.</p>
+        </div>
+        <div class="step-card">
+            <span class="step-number mono">02</span>
+            <h3>Pick a code, or don't</h3>
+            <p>Get a random 6-character short code instantly, or claim your own custom alias.</p>
+        </div>
+        <div class="step-card">
+            <span class="step-number mono">03</span>
+            <h3>Share and track</h3>
+            <p>Send the link or its QR code. Every click gets logged, viewable on your dashboard.</p>
+        </div>
+    </div>
+</section>
+
+<section class="feature-grid">
+    <a href="{{ url_for('index') }}" class="feature-card">
+        <span class="feature-icon mono">→</span>
+        <h3>Custom aliases</h3>
+        <p>Skip the random code and pick something memorable, like /my-launch or /resume.</p>
+    </a>
+    <a href="{{ url_for('qr_tool') }}" class="feature-card">
+        <span class="feature-icon mono">▦</span>
+        <h3>QR codes</h3>
+        <p>Every link gets one automatically — or generate one for any URL, no shortening required.</p>
+    </a>
+    <a href="{{ url_for('dashboard') }}" class="feature-card">
+        <span class="feature-icon mono">↗</span>
+        <h3>Click analytics</h3>
+        <p>See exactly when your links get clicked, with a daily breakdown for each one.</p>
+    </a>
+</section>
 
 <script>
 function copyToClipboard() {
