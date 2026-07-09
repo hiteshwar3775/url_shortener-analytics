@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}/{{ url['short_code'] }} — Snap{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('dashboard') }}" class="back-link">&larr; dashboard</a>
+
+<div class="page-header">
+    <span class="eyebrow">link details</span>
+    <h1>/{{ url['short_code'] }}</h1>
+</div>
+
+<div class="detail-grid">
+    <div class="detail-item">
+        <span class="detail-label">Original URL</span>
+        <span class="detail-value truncate" title="{{ url['original_url'] }}">{{ url['original_url'] }}</span>
+    </div>
+    <div class="detail-item">
+        <span class="detail-label">Short URL</span>
+        <span class="detail-value"><code>{{ host_url }}/{{ url['short_code'] }}</code></span>
+    </div>
+    <div class="detail-item">
+        <span class="detail-label">Total Clicks</span>
+        <span class="detail-value big">{{ url['click_count'] }}</span>
+    </div>
+    <div class="detail-item">
+        <span class="detail-label">Created</span>
+        <span class="detail-value">{{ url['created_at'][:10] }}</span>
+    </div>
+</div>
+
+<h2>QR code</h2>
+<div class="qr-card">
+    <img src="{{ url_for('qr_code', short_code=url['short_code']) }}" alt="QR code for /{{ url['short_code'] }}" class="qr-image">
+    <a href="{{ url_for('qr_code', short_code=url['short_code']) }}" download="{{ url['short_code'] }}-qr.png" class="btn-link small">Download PNG</a>
+</div>
+
+<h2>Clicks over time</h2>
+{% if has_clicks %}
+<div class="chart-wrapper">
+    <canvas id="clicksChart"></canvas>
+</div>
+{% else %}
+<div class="empty-state">
+    <p>No clicks yet. Share this link to start seeing activity here.</p>
+</div>
+{% endif %}
+
+{% if recent_clicks|length > 0 %}
+<h2>Recent activity</h2>
+<ul class="recent-clicks-list">
+    {% for click in recent_clicks %}
+    <li>{{ click['clicked_at'][:19].replace('T', ' ') }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+{% if has_clicks %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+    const ctx = document.getElementById('clicksChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_labels | tojson }},
+            datasets: [{
+                label: 'Clicks per day',
+                data: {{ chart_data | tojson }},
+                backgroundColor: '#3654ff',
+                borderRadius: 4,
+                maxBarThickness: 36
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1, color: '#7a8194', font: { family: 'JetBrains Mono' } },
+                    grid: { color: '#262b38' }
+                },
+                x: {
+                    ticks: { color: '#7a8194', font: { family: 'JetBrains Mono' } },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — Snap{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <span class="eyebrow">{{ urls|length }} link{{ 's' if urls|length != 1 else '' }}</span>
+    <h1>Dashboard</h1>
+    <p class="subtitle">Every link you've shortened, and how it's performing.</p>
+</div>
+
+{% if urls|length == 0 %}
+<div class="empty-state">
+    <p>Nothing here yet. <a href="{{ url_for('index') }}">Shorten your first link</a>.</p>
+</div>
+{% else %}
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>Original</th>
+                <th>Short</th>
+                <th>Clicks</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for url in urls %}
+            <tr onclick="window.location.href='{{ url_for('url_detail', short_code=url['short_code']) }}'" class="clickable-row">
+                <td class="truncate" title="{{ url['original_url'] }}">{{ url['original_url'] }}</td>
+                <td><code>/{{ url['short_code'] }}</code></td>
+                <td><span class="click-badge">{{ url['click_count'] }}</span></td>
+                <td>{{ url['created_at'][:10] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

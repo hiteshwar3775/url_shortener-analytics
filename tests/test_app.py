@@ -1,0 +1,240 @@
+"""
+Test suite for the URL Shortener app.
+
+Run with:
+    pytest
+from the project root (make sure dependencies from requirements.txt are installed).
+
+Each test gets a fresh, isolated temporary database via the `client` fixture,
+so tests never interfere with each other or with your real database.db.
+"""
+
+import sqlite3
+import pytest
+import app as app_module
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    """Provides a Flask test client backed by a fresh temporary SQLite database."""
+    test_db = tmp_path / "test_database.db"
+    monkeypatch.setattr(app_module, "DATABASE", test_db)
+
+    db = sqlite3.connect(test_db)
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS urls (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            original_url TEXT NOT NULL,
+            short_code TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL,
+            click_count INTEGER NOT NULL DEFAULT 0
+        )
+    """)
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS clicks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            url_id INTEGER NOT NULL,
+            clicked_at TEXT NOT NULL,
+            FOREIGN KEY (url_id) REFERENCES urls (id)
+        )
+    """)
+    db.commit()
+    db.close()
+
+    app_module.app.config["TESTING"] = True
+    with app_module.app.test_client() as test_client:
+        yield test_client
+
+
+def get_short_code(client, response_data):
+    """Helper: pull the short code out of a successful shorten response."""
+    text = response_data.decode()
+    start = text.find('id="shortUrlInput" value="') + len('id="shortUrlInput" value="')
+    end = text.find('"', start)
+    short_url = text[start:end]
+    return short_url.rstrip("/").split("/")[-1]
+
+
+# ---------- Homepage & shortening ----------
+
+class TestHomepage:
+    def test_homepage_loads(self, client):
+        response = client.get("/")
+        assert response.status_code == 200
+        assert b"Make it short" in response.data
+
+    def test_shorten_valid_url(self, client):
+        response = client.post("/", data={"url": "https://www.example.com/page"})
+        assert response.status_code == 200
+        assert b"collapse-result" in response.data
+
+    def test_reject_invalid_url(self, client):
+        response = client.post("/", data={"url": "not-a-url"})
+        assert b"valid URL" in response.data
+
+    def test_reject_empty_url(self, client):
+        response = client.post("/", data={"url": ""})
+        assert b"valid URL" in response.data
+
+
+# ---------- Custom aliases ----------
+
+class TestCustomAlias:
+    def test_valid_custom_alias_accepted(self, client):
+        response = client.post(
+            "/", data={"url": "https://mysite.com/page", "alias": "my-alias"}
+        )
+        assert b"my-alias" in response.data
+
+    def test_custom_alias_redirects_correctly(self, client):
+        client.post("/", data={"url": "https://mysite.com/page", "alias": "my-alias"})
+        response = client.get("/my-alias", follow_redirects=False)
+        assert response.status_code == 302
+        assert response.location == "https://mysite.com/page"
+
+    def test_duplicate_alias_rejected(self, client):
+        client.post("/", data={"url": "https://a.com", "alias": "taken"})
+        response = client.post("/", data={"url": "https://b.com", "alias": "taken"})
+        assert b"already taken" in response.data
+
+    def test_invalid_alias_characters_rejected(self, client):
+        response = client.post(
+            "/", data={"url": "https://a.com", "alias": "bad alias!!"}
+        )
+        assert b"letters, numbers" in response.data
+
+    def test_alias_too_short_rejected(self, client):
+        response = client.post("/", data={"url": "https://a.com", "alias": "ab"})
+        assert b"3-30 characters" in response.data
+
+    def test_reserved_word_as_alias_rejected(self, client):
+        response = client.post(
+            "/", data={"url": "https://a.com", "alias": "dashboard"}
+        )
+        assert response.status_code == 200
+        assert (b"letters, numbers" in response.data
+                or b"already taken" in response.data)
+
+    def test_blank_alias_falls_back_to_random_code(self, client):
+        response = client.post(
+            "/", data={"url": "https://a.com/page", "alias": ""}
+        )
+        assert b"collapse-result" in response.data
+
+
+# ---------- Redirect & click tracking ----------
+
+class TestRedirectAndClicks:
+    def test_redirect_to_original_url(self, client):
+        response = client.post("/", data={"url": "https://redirect-test.com"})
+        code = get_short_code(client, response.data)
+
+        response = client.get(f"/{code}", follow_redirects=False)
+        assert response.status_code == 302
+        assert response.location == "https://redirect-test.com"
+
+    def test_unknown_short_code_returns_404(self, client):
+        response = client.get("/doesnotexist999")
+        assert response.status_code == 404
+
+    def test_click_count_increments(self, client):
+        response = client.post("/", data={"url": "https://click-test.com"})
+        code = get_short_code(client, response.data)
+
+        client.get(f"/{code}")
+        client.get(f"/{code}")
+        client.get(f"/{code}")
+
+        response = client.get("/dashboard")
+        assert response.status_code == 200
+
+        db = sqlite3.connect(app_module.DATABASE)
+        row = db.execute(
+            "SELECT click_count FROM urls WHERE short_code = ?", (code,)
+        ).fetchone()
+        db.close()
+        assert row[0] == 3
+
+    def test_each_click_logged_individually(self, client):
+        response = client.post("/", data={"url": "https://log-test.com"})
+        code = get_short_code(client, response.data)
+
+        client.get(f"/{code}")
+        client.get(f"/{code}")
+
+        db = sqlite3.connect(app_module.DATABASE)
+        count = db.execute("SELECT COUNT(*) FROM clicks").fetchone()[0]
+        db.close()
+        assert count == 2
+
+
+# ---------- Dashboard & analytics ----------
+
+class TestDashboardAndAnalytics:
+    def test_dashboard_lists_shortened_urls(self, client):
+        client.post("/", data={"url": "https://dashboard-test.com/page"})
+        response = client.get("/dashboard")
+        assert response.status_code == 200
+        assert b"dashboard-test.com" in response.data
+
+    def test_dashboard_empty_state(self, client):
+        response = client.get("/dashboard")
+        assert response.status_code == 200
+        assert b"Nothing here yet" in response.data
+
+    def test_detail_page_renders_for_valid_code(self, client):
+        response = client.post("/", data={"url": "https://detail-test.com"})
+        code = get_short_code(client, response.data)
+
+        response = client.get(f"/dashboard/{code}")
+        assert response.status_code == 200
+
+    def test_detail_page_404s_for_invalid_code(self, client):
+        response = client.get("/dashboard/doesnotexist999")
+        assert response.status_code == 404
+
+    def test_detail_page_shows_empty_state_with_no_clicks(self, client):
+        response = client.post("/", data={"url": "https://no-clicks-test.com"})
+        code = get_short_code(client, response.data)
+
+        response = client.get(f"/dashboard/{code}")
+        assert b"No clicks yet" in response.data
+
+    def test_detail_page_shows_chart_after_clicks(self, client):
+        response = client.post("/", data={"url": "https://chart-test.com"})
+        code = get_short_code(client, response.data)
+        client.get(f"/{code}")
+
+        response = client.get(f"/dashboard/{code}")
+        assert b"clicksChart" in response.data
+
+
+# ---------- QR codes ----------
+
+class TestQRCode:
+    def test_qr_code_generates_png_for_valid_code(self, client):
+        response = client.post("/", data={"url": "https://qr-test.com"})
+        code = get_short_code(client, response.data)
+
+        response = client.get(f"/qr/{code}")
+        assert response.status_code == 200
+        assert response.content_type == "image/png"
+        assert len(response.data) > 100
+
+    def test_qr_code_404s_for_invalid_code(self, client):
+        response = client.get("/qr/doesnotexist999")
+        assert response.status_code == 404
+
+
+# ---------- 404 handling ----------
+
+class TestNotFound:
+    def test_custom_404_page_renders(self, client):
+        response = client.get("/some-nonexistent-route-abc")
+        assert response.status_code == 404
+        assert b"404" in response.data
+
+    def test_reserved_words_dont_leak_as_short_codes(self, client):
+        # "static" and "qr" are reserved and should never resolve as a short code
+        response = client.get("/static")
+        assert response.status_code == 404

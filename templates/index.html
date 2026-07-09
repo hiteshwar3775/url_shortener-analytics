@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Shorten a URL — Snap{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <span class="eyebrow">6 characters, or pick your own</span>
+    <h1>Make it short.</h1>
+    <p class="subtitle">Paste a long link. Get something you'd actually want to share.</p>
+</div>
+
+<div class="collapse-widget">
+    <form method="POST" action="{{ url_for('index') }}" class="shorten-form-group">
+        <input
+            type="text"
+            name="url"
+            class="url-input"
+            placeholder="https://example.com/your/very/long/link"
+            autofocus
+            required
+        >
+        <div class="alias-row">
+            <span class="alias-prefix mono">{{ request.host }}/</span>
+            <input
+                type="text"
+                name="alias"
+                class="alias-input"
+                placeholder="custom-alias (optional)"
+                value="{{ submitted_alias }}"
+                maxlength="30"
+            >
+            <button type="submit">Shorten</button>
+        </div>
+    </form>
+
+    {% if error %}
+    <div class="alert-error">{{ error }}</div>
+    {% endif %}
+
+    {% if short_url %}
+    <div class="collapse-result">
+        <div class="collapse-track">
+            <span class="collapse-original">{{ original_url }}</span>
+            <span class="collapse-arrow">→</span>
+            <span class="collapse-short">{{ short_url.split('/')[-1] }}</span>
+        </div>
+        <div class="short-url-row">
+            <input type="text" id="shortUrlInput" value="{{ short_url }}" readonly>
+            <button type="button" onclick="copyToClipboard()">Copy</button>
+            <a href="{{ url_for('qr_code', short_code=short_url.split('/')[-1]) }}" target="_blank" class="qr-btn" title="Download QR code">QR</a>
+        </div>
+        <span id="copyFeedback" class="copy-feedback"></span>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function copyToClipboard() {
+    const input = document.getElementById("shortUrlInput");
+    input.select();
+    input.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(input.value).then(() => {
+        const feedback = document.getElementById("copyFeedback");
+        feedback.textContent = "Copied to clipboard";
+        setTimeout(() => { feedback.textContent = ""; }, 2000);
+    });
+}
+</script>
+{% endblock %}
