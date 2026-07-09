@@ -259,6 +259,9 @@ def not_found(e):
     return render_template("404.html"), 404
 
 
+init_db()  # Creates tables if they don't exist yet — runs on every import,
+           # so this works whether started via `python app.py` or `gunicorn app:app`
+
+
 if __name__ == "__main__":
-    init_db()
     app.run(debug=DEBUG)
