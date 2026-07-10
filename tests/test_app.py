@@ -285,15 +285,64 @@ class TestStaticPages:
         assert b"Help" in response.data
 
 
-# ---------- Homepage stats ----------
+# ---------- Homepage demo loop ----------
 
-class TestHomepageStats:
-    def test_stats_hidden_when_no_links_exist(self, client):
+class TestHomepageDemoLoop:
+    def test_stats_strip_removed(self, client):
+        # The old live-usage stats strip was removed in favor of an honest,
+        # clearly-labeled illustrative demo — it should never appear.
         response = client.get("/")
         assert b"stats-strip" not in response.data
 
-    def test_stats_shown_after_shortening_a_link(self, client):
-        client.post("/", data={"url": "https://stats-test.com"})
+    def test_demo_loop_present_and_labeled_as_example(self, client):
         response = client.get("/")
-        assert b"stats-strip" in response.data
-        assert b"link" in response.data
+        assert response.status_code == 200
+        assert b"demo-loop" in response.data
+        # Must be honestly labeled as illustrative, not real usage data
+        assert b"not live data" in response.data
+
+    def test_demo_loop_uses_example_domain_not_real_brands(self, client):
+        # The demo should use example.com placeholders, not fabricate
+        # activity involving real third-party sites
+        response = client.get("/")
+        assert b"example.com" in response.data
+
+
+# ---------- Live alias availability check ----------
+
+class TestAliasCheckEndpoint:
+    def test_empty_alias_returns_empty_status(self, client):
+        response = client.get("/alias-check?alias=")
+        assert response.status_code == 200
+        assert response.get_json()["status"] == "empty"
+
+    def test_missing_alias_param_returns_empty_status(self, client):
+        response = client.get("/alias-check")
+        assert response.get_json()["status"] == "empty"
+
+    def test_too_short_alias_is_invalid(self, client):
+        response = client.get("/alias-check?alias=ab")
+        assert response.get_json()["status"] == "invalid"
+
+    def test_bad_characters_alias_is_invalid(self, client):
+        response = client.get("/alias-check?alias=bad alias!!")
+        assert response.get_json()["status"] == "invalid"
+
+    def test_reserved_word_is_invalid(self, client):
+        response = client.get("/alias-check?alias=dashboard")
+        assert response.get_json()["status"] == "invalid"
+
+    def test_available_alias_reports_available(self, client):
+        response = client.get("/alias-check?alias=totally-fresh-alias")
+        assert response.get_json()["status"] == "available"
+
+    def test_taken_alias_reports_taken(self, client):
+        client.post("/", data={"url": "https://a.com", "alias": "already-used"})
+        response = client.get("/alias-check?alias=already-used")
+        assert response.get_json()["status"] == "taken"
+
+    def test_alias_check_does_not_create_a_link(self, client):
+        # Checking availability should never actually create a database row
+        client.get("/alias-check?alias=should-not-exist")
+        response = client.get("/should-not-exist")
+        assert response.status_code == 404

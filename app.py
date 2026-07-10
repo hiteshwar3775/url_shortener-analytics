@@ -11,7 +11,7 @@ import io
 import os
 from datetime import datetime, timezone
 from pathlib import Path
-from flask import Flask, render_template, request, redirect, g, abort, send_file
+from flask import Flask, render_template, request, redirect, g, abort, send_file, jsonify
 from werkzeug.middleware.proxy_fix import ProxyFix
 import qrcode
 
@@ -26,7 +26,7 @@ SHORT_CODE_CHARS = string.ascii_letters + string.digits
 DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
 
 # Routes that a custom alias must never be allowed to shadow
-RESERVED_CODES = {"dashboard", "static", "favicon.ico", "qr", "api", "qr-tool", "about", "help"}
+RESERVED_CODES = {"dashboard", "static", "favicon.ico", "qr", "api", "qr-tool", "about", "help", "alias-check"}
 
 ALIAS_REGEX = re.compile(r'^[A-Za-z0-9_-]{3,30}$')
 
@@ -154,19 +154,39 @@ def index():
                 original_url_display = original_url
                 submitted_alias = ""
 
-    db = get_db()
-    total_links = db.execute("SELECT COUNT(*) AS c FROM urls").fetchone()["c"]
-    total_clicks = db.execute("SELECT COALESCE(SUM(click_count), 0) AS c FROM urls").fetchone()["c"]
-
     return render_template(
         "index.html",
         error=error,
         short_url=short_url,
         original_url=original_url_display,
         submitted_alias=submitted_alias,
-        total_links=total_links,
-        total_clicks=total_clicks,
     )
+
+
+@app.route("/alias-check")
+def alias_check():
+    """Read-only endpoint for live alias availability checking as the user types.
+    Does not create anything — just reports whether the given alias could be used."""
+    alias = request.args.get("alias", "").strip()
+
+    if not alias:
+        return jsonify({"status": "empty"})
+
+    if not is_valid_alias(alias):
+        return jsonify({
+            "status": "invalid",
+            "message": "3-30 characters: letters, numbers, hyphens, underscores only",
+        })
+
+    db = get_db()
+    existing = db.execute(
+        "SELECT id FROM urls WHERE short_code = ?", (alias,)
+    ).fetchone()
+
+    if existing:
+        return jsonify({"status": "taken", "message": f'"{alias}" is already taken'})
+
+    return jsonify({"status": "available", "message": f'"{alias}" is available'})
 
 
 @app.route("/<short_code>")

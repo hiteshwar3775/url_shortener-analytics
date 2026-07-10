@@ -10,28 +10,51 @@
 </div>
 
 <div class="collapse-widget">
-    <form method="POST" action="{{ url_for('index') }}" class="shorten-form-group">
-        <input
-            type="text"
-            name="url"
-            class="url-input"
-            placeholder="https://example.com/your/very/long/link"
-            autofocus
-            required
-        >
+    <form method="POST" action="{{ url_for('index') }}" class="shorten-form-group" id="shortenForm">
+        <div class="url-input-row">
+            <input
+                type="text"
+                name="url"
+                id="urlInput"
+                class="url-input"
+                placeholder="https://example.com/your/very/long/link"
+                autofocus
+                required
+                autocomplete="off"
+            >
+            <span class="domain-badge" id="domainBadge"></span>
+        </div>
         <div class="alias-row">
             <span class="alias-prefix mono" title="{{ request.host }}">/</span>
             <input
                 type="text"
                 name="alias"
+                id="aliasInput"
                 class="alias-input"
                 placeholder="custom alias (optional)"
                 value="{{ submitted_alias }}"
                 maxlength="30"
+                autocomplete="off"
             >
+            <span class="alias-status" id="aliasStatus"></span>
             <button type="submit">Shorten</button>
         </div>
     </form>
+
+    <!-- Live preview panel (#1) — shown as soon as a valid-looking URL is typed -->
+    <div class="live-preview" id="livePreview">
+        <div class="live-preview-label">
+            <span class="live-dot"></span> live preview — actual code assigned on submit
+        </div>
+        <div class="live-preview-body">
+            <div class="preview-collapse">
+                <span class="preview-original" id="previewOriginal"></span>
+                <span class="preview-arrow">→</span>
+                <span class="preview-code" id="previewCode"></span>
+            </div>
+            <img class="preview-qr" id="previewQr" alt="Live QR code preview">
+        </div>
+    </div>
 
     {% if error %}
     <div class="alert-error">{{ error }}</div>
@@ -54,37 +77,18 @@
     {% endif %}
 </div>
 
-{% if total_links and total_links > 0 %}
-<div class="stats-strip">
-    <div class="stat">
-        <span class="stat-number">{{ total_links }}</span>
-        <span class="stat-label">link{{ 's' if total_links != 1 else '' }} shortened</span>
+<section class="demo-loop">
+    <div class="demo-label">
+        <span class="live-dot"></span> see it in action — automated example, not live data
     </div>
-    <div class="stat-divider"></div>
-    <div class="stat">
-        <span class="stat-number">{{ total_clicks }}</span>
-        <span class="stat-label">click{{ 's' if total_clicks != 1 else '' }} tracked</span>
-    </div>
-</div>
-{% endif %}
-
-<section class="how-it-works">
-    <h2>How it works</h2>
-    <div class="steps-grid">
-        <div class="step-card">
-            <span class="step-number mono">01</span>
-            <h3>Paste your link</h3>
-            <p>Drop in any long URL — an article, a product page, a video, whatever needs sharing.</p>
+    <div class="demo-mock">
+        <div class="demo-mock-input">
+            <span class="demo-typed" id="demoTyped"></span><span class="demo-cursor">&#124;</span>
         </div>
-        <div class="step-card">
-            <span class="step-number mono">02</span>
-            <h3>Pick a code, or don't</h3>
-            <p>Get a random 6-character short code instantly, or claim your own custom alias.</p>
-        </div>
-        <div class="step-card">
-            <span class="step-number mono">03</span>
-            <h3>Share and track</h3>
-            <p>Send the link or its QR code. Every click gets logged, viewable on your dashboard.</p>
+        <div class="demo-mock-result" id="demoResult">
+            <span class="demo-arrow">→</span>
+            <span class="demo-code" id="demoCode"></span>
+            <img class="demo-qr" id="demoQr" alt="Example QR code" src="">
         </div>
     </div>
 </section>
@@ -118,5 +122,166 @@ function copyToClipboard() {
         setTimeout(() => { feedback.textContent = ""; }, 2000);
     });
 }
+
+// ---------- #6: Smart domain detection ----------
+const KNOWN_DOMAINS = {
+    'youtube.com': 'Video link detected', 'youtu.be': 'Video link detected',
+    'github.com': 'GitHub repo detected', 'twitter.com': 'Tweet detected', 'x.com': 'Post detected',
+    'instagram.com': 'Instagram link detected', 'linkedin.com': 'LinkedIn link detected',
+    'spotify.com': 'Spotify link detected', 'reddit.com': 'Reddit link detected',
+    'amazon.com': 'Product link detected', 'medium.com': 'Article detected',
+    'docs.google.com': 'Google Doc detected', 'drive.google.com': 'Google Drive link detected',
+};
+
+function detectDomain(url) {
+    try {
+        const parsed = new URL(url);
+        let host = parsed.hostname.replace(/^www\./, '');
+        for (const domain in KNOWN_DOMAINS) {
+            if (host === domain || host.endsWith('.' + domain)) {
+                return KNOWN_DOMAINS[domain];
+            }
+        }
+        return host ? host : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+// ---------- #1: Live preview panel ----------
+const urlInput = document.getElementById('urlInput');
+const domainBadge = document.getElementById('domainBadge');
+const livePreview = document.getElementById('livePreview');
+const previewOriginal = document.getElementById('previewOriginal');
+const previewCode = document.getElementById('previewCode');
+const previewQr = document.getElementById('previewQr');
+
+const PREVIEW_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function randomPreviewCode() {
+    let out = '';
+    for (let i = 0; i < 6; i++) out += PREVIEW_CHARS[Math.floor(Math.random() * PREVIEW_CHARS.length)];
+    return out;
+}
+
+let previewDebounce;
+function isLikelyUrl(value) {
+    try {
+        const parsed = new URL(value);
+        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.includes('.');
+    } catch (e) {
+        return false;
+    }
+}
+
+urlInput.addEventListener('input', () => {
+    clearTimeout(previewDebounce);
+    const value = urlInput.value.trim();
+
+    const domainLabel = detectDomain(value);
+    domainBadge.textContent = domainLabel || '';
+    domainBadge.classList.toggle('visible', !!domainLabel);
+
+    if (!isLikelyUrl(value)) {
+        livePreview.classList.remove('visible');
+        return;
+    }
+
+    previewDebounce = setTimeout(() => {
+        previewOriginal.textContent = value.length > 40 ? value.slice(0, 40) + '…' : value;
+        previewCode.textContent = randomPreviewCode();
+        previewQr.src = '/qr-tool/image?data=' + encodeURIComponent(value);
+        livePreview.classList.add('visible');
+    }, 350);
+});
+
+// ---------- #7: Live alias availability check ----------
+const aliasInput = document.getElementById('aliasInput');
+const aliasStatus = document.getElementById('aliasStatus');
+let aliasDebounce;
+
+aliasInput.addEventListener('input', () => {
+    clearTimeout(aliasDebounce);
+    const value = aliasInput.value.trim();
+
+    if (!value) {
+        aliasStatus.textContent = '';
+        aliasStatus.className = 'alias-status';
+        return;
+    }
+
+    aliasDebounce = setTimeout(() => {
+        fetch('/alias-check?alias=' + encodeURIComponent(value))
+            .then(res => res.json())
+            .then(data => {
+                aliasStatus.textContent = data.status === 'available' ? '✓ available'
+                    : data.status === 'taken' ? '✗ taken'
+                    : data.status === 'invalid' ? '✗ invalid'
+                    : '';
+                aliasStatus.className = 'alias-status ' + data.status;
+            })
+            .catch(() => {
+                aliasStatus.textContent = '';
+                aliasStatus.className = 'alias-status';
+            });
+    }, 300);
+});
+
+// ---------- Auto-playing "see it in action" demo loop ----------
+// Purely illustrative — uses example.com URLs so it's unambiguous this is a
+// demo, not real traffic. The QR code shown IS genuinely generated live via
+// the same endpoint real links use; only the "short code" shown is a cosmetic
+// stand-in, since no link is actually being created here.
+const DEMO_EXAMPLES = [
+    'https://example.com/articles/how-caching-works',
+    'https://example.com/products/wireless-headphones-v2',
+    'https://example.com/docs/quarterly-report-2026.pdf',
+    'https://example.com/watch/conference-keynote',
+];
+
+const demoTyped = document.getElementById('demoTyped');
+const demoResult = document.getElementById('demoResult');
+const demoCode = document.getElementById('demoCode');
+const demoQr = document.getElementById('demoQr');
+
+function demoRandomCode() {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let out = '';
+    for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+}
+
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function runDemoLoop() {
+    if (!demoTyped) return;
+    let exampleIndex = 0;
+
+    while (true) {
+        const example = DEMO_EXAMPLES[exampleIndex % DEMO_EXAMPLES.length];
+        exampleIndex++;
+
+        demoTyped.textContent = '';
+        demoResult.classList.remove('visible');
+        for (let i = 0; i < example.length; i++) {
+            demoTyped.textContent += example[i];
+            await sleep(28);
+        }
+
+        await sleep(400);
+
+        demoCode.textContent = demoRandomCode();
+        demoQr.src = '/qr-tool/image?data=' + encodeURIComponent(example);
+        demoResult.classList.add('visible');
+
+        await sleep(2600);
+
+        demoResult.classList.remove('visible');
+        await sleep(500);
+    }
+}
+
+runDemoLoop();
 </script>
 {% endblock %}
