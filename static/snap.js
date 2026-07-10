@@ -9,22 +9,19 @@ if (navToggle && navLinks) {
     });
 }
 
-// ---------- Scissors snip animation (#2) ----------
-// Triggers a snip (blades open then close) on page load and on hover.
-const scissorsWrap = document.getElementById('scissorsWrap');
-function snip(el) {
+// ---------- Logo snap animation (#2) ----------
+// Hover is handled purely by CSS. On page load, trigger one flourish so the
+// logo "introduces itself" — the chain briefly snaps apart, then reunites.
+const logoWrap = document.getElementById('logoWrap');
+function triggerSnap(el) {
     if (!el) return;
-    el.classList.remove('snipping');
-    // Force reflow so the animation can restart if triggered again quickly
-    void el.offsetWidth;
-    el.classList.add('snipping');
+    el.classList.remove('snapping');
+    void el.offsetWidth; // force reflow so it can restart if triggered again quickly
+    el.classList.add('snapping');
 }
 window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => snip(scissorsWrap), 300);
+    setTimeout(() => triggerSnap(logoWrap), 300);
 });
-if (scissorsWrap) {
-    scissorsWrap.addEventListener('mouseenter', () => snip(scissorsWrap));
-}
 
 // ---------- Command palette (#5: Cmd/Ctrl+K) ----------
 const paletteOverlay = document.getElementById('paletteOverlay');

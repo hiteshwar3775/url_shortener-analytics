@@ -285,27 +285,37 @@ class TestStaticPages:
         assert b"Help" in response.data
 
 
-# ---------- Homepage demo loop ----------
+# ---------- Homepage cleanup ----------
 
-class TestHomepageDemoLoop:
+class TestHomepageCleanup:
     def test_stats_strip_removed(self, client):
-        # The old live-usage stats strip was removed in favor of an honest,
-        # clearly-labeled illustrative demo — it should never appear.
+        # The live-usage stats strip was removed — it should never appear.
         response = client.get("/")
         assert b"stats-strip" not in response.data
 
-    def test_demo_loop_present_and_labeled_as_example(self, client):
+    def test_demo_loop_removed(self, client):
+        # The auto-playing demo loop was removed per a later design decision.
+        response = client.get("/")
+        assert b"demo-loop" not in response.data
+
+    def test_homepage_still_has_core_form(self, client):
         response = client.get("/")
         assert response.status_code == 200
-        assert b"demo-loop" in response.data
-        # Must be honestly labeled as illustrative, not real usage data
-        assert b"not live data" in response.data
+        assert b"urlInput" in response.data
+        assert b"aliasInput" in response.data
 
-    def test_demo_loop_uses_example_domain_not_real_brands(self, client):
-        # The demo should use example.com placeholders, not fabricate
-        # activity involving real third-party sites
+
+# ---------- Logo / branding ----------
+
+class TestLogo:
+    def test_chain_link_logo_present(self, client):
         response = client.get("/")
-        assert b"example.com" in response.data
+        assert b"logo-wrap" in response.data
+        assert b"chain-link" in response.data
+
+    def test_old_scissors_icon_fully_removed(self, client):
+        response = client.get("/")
+        assert b"scissors" not in response.data
 
 
 # ---------- Live alias availability check ----------
@@ -346,3 +356,41 @@ class TestAliasCheckEndpoint:
         client.get("/alias-check?alias=should-not-exist")
         response = client.get("/should-not-exist")
         assert response.status_code == 404
+
+
+# ---------- Polish: favicon, error pages, meta tags ----------
+
+class TestPolish:
+    def test_favicon_is_served(self, client):
+        response = client.get("/static/favicon.svg")
+        assert response.status_code == 200
+        assert "svg" in response.content_type
+
+    def test_favicon_linked_in_head(self, client):
+        response = client.get("/")
+        assert b"favicon.svg" in response.data
+
+    def test_custom_500_handler_renders_correctly(self):
+        # Call the handler directly, since Flask's TESTING mode normally
+        # re-raises exceptions rather than invoking error handlers.
+        with app_module.app.app_context():
+            with app_module.app.test_request_context("/"):
+                html, status = app_module.server_error(Exception("simulated failure"))
+                assert status == 500
+                assert "500" in html
+                assert "homepage" in html.lower()
+
+    def test_open_graph_tags_present(self, client):
+        response = client.get("/")
+        assert b'property="og:title"' in response.data
+        assert b'property="og:description"' in response.data
+        assert b'property="og:url"' in response.data
+
+    def test_keyboard_focus_styles_defined(self, client):
+        css_response = client.get("/static/style.css")
+        assert b"focus-visible" in css_response.data
+
+    def test_shorten_button_has_loading_state_markup(self, client):
+        response = client.get("/")
+        assert b"btn-spinner" in response.data
+        assert b"btn-label" in response.data

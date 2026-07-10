@@ -7,24 +7,28 @@ auto-generated QR codes.
 ## Features
 
 - Shorten any valid `http://` or `https://` URL into a random 6-character short code
-- **Custom aliases** — optionally pick your own short code (3-30 characters, letters/numbers/hyphens/underscores) instead of a random one
-- **QR codes** — every short link gets an auto-generated QR code (viewable inline on the detail page, downloadable as PNG)
-- Copy-to-clipboard button for the generated short link
+- **Custom aliases** — optionally pick your own short code, checked for availability live as you type
+- **QR codes** — every short link gets an auto-generated QR code, plus a standalone QR generator for any text or link
+- **Live preview** — see a real, working QR code generate as you type, before you even submit
+- Smart domain detection — recognizes YouTube, GitHub, LinkedIn, and other common links as you paste them
+- Keyboard-first navigation — press `/` to focus the input, `Cmd/Ctrl+K` for a quick command palette
+- Copy-to-clipboard button for the generated short link, with a loading state on submit
 - Visiting a short link redirects to the original URL and logs the click
 - Dashboard listing every shortened URL with total clicks and creation date
 - Per-link analytics page with a Chart.js bar chart of clicks per day, plus a
   list of the 10 most recent click timestamps
-- Clean 404 page for unknown short codes
+- Custom 404 and 500 error pages, keyboard focus states throughout, Open Graph
+  meta tags for clean link previews when shared
 - No login/accounts — single-user, anonymous access
 
 ## Tech Stack
 
 - Python 3 + Flask
 - SQLite (via Python's built-in `sqlite3` module)
-- Jinja2 templates (server-rendered, no frontend framework)
+- Jinja2 templates (server-rendered, no frontend framework) + vanilla JS
 - Chart.js (loaded via CDN) for the analytics chart
 - `qrcode` + Pillow for QR code generation
-- `pytest` for automated testing
+- `pytest` for automated testing (52 tests)
 - `gunicorn` as the production WSGI server (see Deployment notes below)
 
 ## Project Structure

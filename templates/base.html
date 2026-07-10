@@ -4,18 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Snap — URL Shortener{% endblock %}</title>
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+
+    <meta name="description" content="{% block description %}Shorten any URL, generate QR codes, and track clicks — no login required.{% endblock %}">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Snap">
+    <meta property="og:title" content="{% block og_title %}Snap — URL Shortener{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Shorten any URL, generate QR codes, and track clicks — no login required.{% endblock %}">
+    <meta property="og:url" content="{{ request.url }}">
+
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{% block twitter_title %}Snap — URL Shortener{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}Shorten any URL, generate QR codes, and track clicks — no login required.{% endblock %}">
+
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <nav class="navbar">
         <div class="nav-container">
             <a href="{{ url_for('index') }}" class="nav-brand">
-                <span class="scissors-wrap" id="scissorsWrap">
-                    <svg class="scissors-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="6" cy="6" r="2.4"></circle>
-                        <circle cx="6" cy="18" r="2.4"></circle>
-                        <line class="blade blade-1" x1="20" y1="4" x2="7.5" y2="14.5"></line>
-                        <line class="blade blade-2" x1="20" y1="20" x2="7.5" y2="9.5"></line>
+                <span class="logo-wrap" id="logoWrap">
+                    <svg class="logo-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path class="chain-link chain-link-1" d="M10 14a4 4 0 0 1 0-5.66l3-3a4 4 0 0 1 5.66 5.66l-1.5 1.5"></path>
+                        <path class="chain-link chain-link-2" d="M14 10a4 4 0 0 1 0 5.66l-3 3a4 4 0 0 1-5.66-5.66l1.5-1.5"></path>
                     </svg>
                 </span>
                 <span class="brand-text">snap</span>
@@ -40,11 +53,9 @@
     <footer class="footer">
         <div class="footer-inner">
             <span class="footer-brand">
-                <svg class="scissors-svg small" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <circle cx="6" cy="6" r="2.4"></circle>
-                    <circle cx="6" cy="18" r="2.4"></circle>
-                    <line x1="20" y1="4" x2="7.5" y2="14.5"></line>
-                    <line x1="20" y1="20" x2="7.5" y2="9.5"></line>
+                <svg class="logo-svg small" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                    <path d="M10 14a4 4 0 0 1 0-5.66l3-3a4 4 0 0 1 5.66 5.66l-1.5 1.5"></path>
+                    <path d="M14 10a4 4 0 0 1 0 5.66l-3 3a4 4 0 0 1-5.66-5.66l1.5-1.5"></path>
                 </svg>
                 snap
             </span>

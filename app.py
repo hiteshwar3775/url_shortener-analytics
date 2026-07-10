@@ -336,6 +336,11 @@ def not_found(e):
     return render_template("404.html"), 404
 
 
+@app.errorhandler(500)
+def server_error(e):
+    return render_template("500.html"), 500
+
+
 init_db()  # Creates tables if they don't exist yet — runs on every import,
            # so this works whether started via `python app.py` or `gunicorn app:app`
 

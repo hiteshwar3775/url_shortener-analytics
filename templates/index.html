@@ -37,7 +37,10 @@
                 autocomplete="off"
             >
             <span class="alias-status" id="aliasStatus"></span>
-            <button type="submit">Shorten</button>
+            <button type="submit" id="shortenBtn">
+                <span class="btn-label">Shorten</span>
+                <span class="btn-spinner"></span>
+            </button>
         </div>
     </form>
 
@@ -77,22 +80,6 @@
     {% endif %}
 </div>
 
-<section class="demo-loop">
-    <div class="demo-label">
-        <span class="live-dot"></span> see it in action — automated example, not live data
-    </div>
-    <div class="demo-mock">
-        <div class="demo-mock-input">
-            <span class="demo-typed" id="demoTyped"></span><span class="demo-cursor">&#124;</span>
-        </div>
-        <div class="demo-mock-result" id="demoResult">
-            <span class="demo-arrow">→</span>
-            <span class="demo-code" id="demoCode"></span>
-            <img class="demo-qr" id="demoQr" alt="Example QR code" src="">
-        </div>
-    </div>
-</section>
-
 <section class="feature-grid">
     <a href="{{ url_for('index') }}" class="feature-card">
         <span class="feature-icon mono">→</span>
@@ -112,6 +99,16 @@
 </section>
 
 <script>
+// ---------- Loading state on submit ----------
+const shortenForm = document.getElementById('shortenForm');
+const shortenBtn = document.getElementById('shortenBtn');
+shortenForm.addEventListener('submit', () => {
+    // Native browser validation (required field) can still block submission,
+    // in which case 'submit' won't fire, so this only runs on a real submit.
+    shortenBtn.classList.add('loading');
+    shortenBtn.disabled = true;
+});
+
 function copyToClipboard() {
     const input = document.getElementById("shortUrlInput");
     input.select();
@@ -225,63 +222,5 @@ aliasInput.addEventListener('input', () => {
             });
     }, 300);
 });
-
-// ---------- Auto-playing "see it in action" demo loop ----------
-// Purely illustrative — uses example.com URLs so it's unambiguous this is a
-// demo, not real traffic. The QR code shown IS genuinely generated live via
-// the same endpoint real links use; only the "short code" shown is a cosmetic
-// stand-in, since no link is actually being created here.
-const DEMO_EXAMPLES = [
-    'https://example.com/articles/how-caching-works',
-    'https://example.com/products/wireless-headphones-v2',
-    'https://example.com/docs/quarterly-report-2026.pdf',
-    'https://example.com/watch/conference-keynote',
-];
-
-const demoTyped = document.getElementById('demoTyped');
-const demoResult = document.getElementById('demoResult');
-const demoCode = document.getElementById('demoCode');
-const demoQr = document.getElementById('demoQr');
-
-function demoRandomCode() {
-    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    let out = '';
-    for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-    return out;
-}
-
-function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function runDemoLoop() {
-    if (!demoTyped) return;
-    let exampleIndex = 0;
-
-    while (true) {
-        const example = DEMO_EXAMPLES[exampleIndex % DEMO_EXAMPLES.length];
-        exampleIndex++;
-
-        demoTyped.textContent = '';
-        demoResult.classList.remove('visible');
-        for (let i = 0; i < example.length; i++) {
-            demoTyped.textContent += example[i];
-            await sleep(28);
-        }
-
-        await sleep(400);
-
-        demoCode.textContent = demoRandomCode();
-        demoQr.src = '/qr-tool/image?data=' + encodeURIComponent(example);
-        demoResult.classList.add('visible');
-
-        await sleep(2600);
-
-        demoResult.classList.remove('visible');
-        await sleep(500);
-    }
-}
-
-runDemoLoop();
 </script>
 {% endblock %}
