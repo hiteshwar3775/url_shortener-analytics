@@ -9,8 +9,15 @@
 <body>
     <nav class="navbar">
         <div class="nav-container">
-            <a href="{{ url_for('index') }}" class="nav-brand"><span class="dot"></span><span>snap</span></a>
-            <div class="nav-links">
+            <a href="{{ url_for('index') }}" class="nav-brand">
+                <span class="scissors-icon">&#9986;</span><span class="brand-text">snap</span>
+            </a>
+
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+
+            <div class="nav-links" id="navLinks">
                 <a href="{{ url_for('index') }}">Shorten</a>
                 <a href="{{ url_for('qr_tool') }}">QR Generator</a>
                 <a href="{{ url_for('dashboard') }}">Dashboard</a>
@@ -24,7 +31,7 @@
 
     <footer class="footer">
         <div class="footer-inner">
-            <span class="footer-brand"><span class="dot"></span>snap</span>
+            <span class="footer-brand"><span class="scissors-icon small">&#9986;</span>snap</span>
             <div class="footer-links">
                 <a href="{{ url_for('index') }}">Shorten</a>
                 <a href="{{ url_for('qr_tool') }}">QR Generator</a>
@@ -35,5 +42,15 @@
             <span class="footer-tag">long → short, tracked</span>
         </div>
     </footer>
+
+    <script>
+        const navToggle = document.getElementById('navToggle');
+        const navLinks = document.getElementById('navLinks');
+        navToggle.addEventListener('click', () => {
+            const isOpen = navLinks.classList.toggle('open');
+            navToggle.classList.toggle('open');
+            navToggle.setAttribute('aria-expanded', isOpen);
+        });
+    </script>
 </body>
 </html>
