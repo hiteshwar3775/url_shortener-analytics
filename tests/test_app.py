@@ -394,3 +394,10 @@ class TestPolish:
         response = client.get("/")
         assert b"btn-spinner" in response.data
         assert b"btn-label" in response.data
+
+    def test_live_preview_has_alias_mirroring_elements(self, client):
+        # previewArrow and previewCode must exist for the JS to instantly
+        # mirror the typed alias into the live preview panel
+        response = client.get("/")
+        assert b'id="previewArrow"' in response.data
+        assert b'id="previewCode"' in response.data

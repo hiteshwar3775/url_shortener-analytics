@@ -45,14 +45,14 @@
     </form>
 
     <!-- Live preview panel (#1) — shown as soon as a valid-looking URL is typed -->
-    <div class="live-preview" id="livePreview">
+    <div class="live-preview" id="livePreview" title="Not your final link — the real one is assigned on submit">
         <div class="live-preview-label">
-            <span class="live-dot"></span> live preview — actual code assigned on submit
+            <span class="live-dot"></span> live preview
         </div>
         <div class="live-preview-body">
             <div class="preview-collapse">
                 <span class="preview-original" id="previewOriginal"></span>
-                <span class="preview-arrow">→</span>
+                <span class="preview-arrow" id="previewArrow">→</span>
                 <span class="preview-code" id="previewCode"></span>
             </div>
             <img class="preview-qr" id="previewQr" alt="Live QR code preview">
@@ -160,6 +160,22 @@ function randomPreviewCode() {
     return out;
 }
 
+const PREVIEW_VERBS = ['shortening into', 'transforming into', 'getting smushed into', 'squeezing into', 'collapsing into'];
+let currentVerb = null;
+let lastRandomCode = randomPreviewCode();
+let aliasCheckStatus = null; // null | 'checking' | 'available' | 'taken' | 'invalid'
+
+function renderPreviewCode() {
+    const aliasVal = aliasInput.value.trim();
+    if (aliasVal) {
+        previewCode.textContent = aliasVal;
+        previewCode.className = 'preview-code ' + (aliasCheckStatus || 'checking');
+    } else {
+        previewCode.textContent = lastRandomCode;
+        previewCode.className = 'preview-code';
+    }
+}
+
 let previewDebounce;
 function isLikelyUrl(value) {
     try {
@@ -180,12 +196,18 @@ urlInput.addEventListener('input', () => {
 
     if (!isLikelyUrl(value)) {
         livePreview.classList.remove('visible');
+        currentVerb = null; // next reveal picks a fresh phrase
         return;
     }
 
     previewDebounce = setTimeout(() => {
+        if (!livePreview.classList.contains('visible')) {
+            currentVerb = PREVIEW_VERBS[Math.floor(Math.random() * PREVIEW_VERBS.length)];
+        }
+        previewArrow.textContent = currentVerb || PREVIEW_VERBS[0];
         previewOriginal.textContent = value.length > 40 ? value.slice(0, 40) + '…' : value;
-        previewCode.textContent = randomPreviewCode();
+        lastRandomCode = randomPreviewCode();
+        renderPreviewCode();
         previewQr.src = '/qr-tool/image?data=' + encodeURIComponent(value);
         livePreview.classList.add('visible');
     }, 350);
@@ -197,6 +219,10 @@ const aliasStatus = document.getElementById('aliasStatus');
 let aliasDebounce;
 
 aliasInput.addEventListener('input', () => {
+    // Instant mirror into the live preview — no debounce, updates every keystroke
+    aliasCheckStatus = aliasInput.value.trim() ? 'checking' : null;
+    renderPreviewCode();
+
     clearTimeout(aliasDebounce);
     const value = aliasInput.value.trim();
 
@@ -215,6 +241,12 @@ aliasInput.addEventListener('input', () => {
                     : data.status === 'invalid' ? '✗ invalid'
                     : '';
                 aliasStatus.className = 'alias-status ' + data.status;
+
+                // Only apply if the alias field hasn't changed since this check fired
+                if (aliasInput.value.trim() === value) {
+                    aliasCheckStatus = data.status;
+                    renderPreviewCode();
+                }
             })
             .catch(() => {
                 aliasStatus.textContent = '';

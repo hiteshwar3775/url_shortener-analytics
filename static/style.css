@@ -1178,12 +1178,27 @@ kbd {
 .preview-arrow {
     color: var(--cobalt);
     flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .preview-code {
     color: var(--ember);
     font-weight: 600;
     flex-shrink: 0;
+    transition: color 0.15s ease;
+}
+
+.preview-code.checking {
+    color: var(--mist);
+}
+
+.preview-code.available {
+    color: #4ade80;
+}
+
+.preview-code.taken,
+.preview-code.invalid {
+    color: #f87171;
 }
 
 .preview-qr {
@@ -1244,6 +1259,13 @@ kbd {
     }
     .preview-qr {
         align-self: center;
+    }
+    .preview-collapse {
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+    .preview-arrow {
+        font-size: 12px;
     }
 
     /* Nav: slightly tighter side padding so brand + hamburger don't feel cramped */
